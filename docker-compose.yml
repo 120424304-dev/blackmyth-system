@@ -1,0 +1,49 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: blackmyth
+      POSTGRES_PASSWORD: blackmyth
+      POSTGRES_DB: blackmyth_hub
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+
+  minio:
+    image: minio/minio:latest
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: blackmyth
+      MINIO_ROOT_PASSWORD: blackmyth123
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    volumes:
+      - minio-data:/data
+
+  app:
+    build: .
+    depends_on:
+      - postgres
+      - minio
+    environment:
+      NEXT_PUBLIC_APP_NAME: "BLACKMYTH 传播中枢"
+      NEXT_PUBLIC_APP_URL: "http://localhost:3000"
+      DATABASE_URL: "postgresql://blackmyth:blackmyth@postgres:5432/blackmyth_hub"
+      AUTH_SECRET: "replace-with-a-secure-random-string"
+      AUTH_TRUST_HOST: "true"
+      STORAGE_DRIVER: "s3"
+      S3_ENDPOINT: "http://minio:9000"
+      S3_REGION: "us-east-1"
+      S3_ACCESS_KEY_ID: "blackmyth"
+      S3_SECRET_ACCESS_KEY: "blackmyth123"
+      S3_BUCKET: "blackmyth-assets"
+      STORAGE_PUBLIC_URL: "http://localhost:9000/blackmyth-assets"
+      MAX_UPLOAD_SIZE_MB: "500"
+    ports:
+      - "3000:3000"
+
+volumes:
+  postgres-data:
+  minio-data:
